@@ -4,7 +4,7 @@
 [![QDevice](https://img.shields.io/badge/QTM-QDevice%200.10-009EE2?style=flat-square)](../../releases)
 [![Windows](https://img.shields.io/badge/Windows-x64%20USB-26A699?style=flat-square)](#)
 
-> **Qualisys Track Manager (QTM) integration plugin for Microgate OptoJump Next bars (1 or 2 bars in series, 96 LEDs/m, 1000 Hz native).**  
+> **Qualisys Track Manager (QTM) integration plugin for Microgate OptoJump Next bars (96 LEDs/m, 1000 Hz native).**  
 > *Developed at **Technosport / ISM** (UMR 7287 CNRS — Aix-Marseille Université) • [**Releases**](../../releases)*
 
 Every USB protocol rule, LED pitch constant (`LedsStep = 10.42 mm` for `RES_96`), RLE decoding formula, and spatio-temporal running metric matches Microgate OptoJump Next (`OptojumpNext.exe`, `Microgate.UsbLibrary.dll`, `Microgate.Opto.API.Entities.dll`, and User Manual v1.13).
