@@ -738,7 +738,7 @@ QD_API struct qd_call_status QD_STDCALL qd_read_samples(qd_sample_push_fn callba
         if (st.active_flags.raw_masks) {
             for (int w = 0; w < 6; ++w) {
                 char name[32];
-                std::snprintf(name, sizeof(name), "Raw Led Mask %d", w);
+                std::snprintf(name, sizeof(name), "Raw Led Mask %d-%d", w * 32, w * 32 + 31);
                 pushInt(name, [w](const OptoJumpSample& s) { return s.raw_led_mask[w]; });
             }
         }
