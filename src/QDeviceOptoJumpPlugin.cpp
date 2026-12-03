@@ -211,7 +211,7 @@ void populateDeviceDescriptor(qd_device& dst,
     if (flags.raw_masks) {
         for (int w = 0; w < 6; ++w) {
             char name[32];
-            std::snprintf(name, sizeof(name), "Raw Led Mask %d", w);
+            std::snprintf(name, sizeof(name), "Raw Led Mask %d-%d", w * 32, w * 32 + 31);
             dst.channels.data[c++] = QDevice::Utilities::create_channel(name, qd_sample_encoding_int32, qd_channel_unit_none, kSampleRateHz);
         }
     }

@@ -223,12 +223,14 @@ int main(int argc, char** argv) {
 
     int mask_cols[6] = {-1, -1, -1, -1, -1, -1};
     for (int w = 0; w < 6; ++w) {
-        const std::string name = "Raw Led Mask " + std::to_string(w);
-        auto it = col_idx.find(name);
+        const std::string range_name = "Raw Led Mask " + std::to_string(w * 32) + "-" + std::to_string(w * 32 + 31);
+        const std::string legacy_name = "Raw Led Mask " + std::to_string(w);
+        auto it = col_idx.find(range_name);
+        if (it == col_idx.end()) it = col_idx.find(legacy_name);
         if (it != col_idx.end()) mask_cols[w] = it->second;
     }
     if (mask_cols[0] < 0) {
-        std::cerr << "[ERROR] TSV does not contain 'Raw Led Mask 0'. Export with Channel Profile = Full or Raw Only.\n";
+        std::cerr << "[ERROR] TSV does not contain 'Raw Led Mask 0-31' (or 'Raw Led Mask 0'). Export with Channel Profile = Full or Raw Only.\n";
         return 4;
     }
 

@@ -37,7 +37,7 @@ Three channel profiles are available: `Full (Raw + Run + Diag)` (34 ch), `Runnin
 | **`Heel Pos`** / **`Toe Pos`** | `mm` | Direction-aware rear (heel) and front (toe) edge positions |
 | **`Blocked Span Leds`** | `count` | Total span `Last - First + 1` in LEDs |
 | **`Contact Area Leds`** | `count` | Sum of active interrupted LEDs |
-| **`Led Mask B0` .. `B7`** | `24-bit int` | Lossless LED bitmask packing for offline reprocessing |
+| **`Raw Led Mask 0-31` .. `160-191`** | `32-bit int` | Lossless LED bitmask packing (32 LEDs per channel) for offline reprocessing |
 | **`Sync Edge`** | `0 / 1` | Hardware trigger edge (`Jack Green NO` / `Jack Blue NC`) or USB software sync |
 | **`Sync SubMs Offset Us`** | `µs` | Sub-millisecond trigger offset (`62.5 µs` ticks) |
 
@@ -73,7 +73,7 @@ Three channel profiles are available: `Full (Raw + Run + Diag)` (34 ch), `Runnin
 | **`Filter GaitR In Leds`** | `0` | Require `> N` consecutive interrupted LEDs to enter contact |
 | **`Filter GaitR Out Leds`** | `0` | End contact when `<= N` consecutive interrupted LEDs remain |
 | **`Foot Flat Tol Leds`** | `1` | LED length tolerance for `Contact Phase` / `Foot Flat` / `Propulsive Phase` |
-| **`Reject IR Strobe Glitches`** | `true` | Rejects isolated 1–3 ms IR camera strobe saturation frames (`> 150` LEDs or `≥ 6` segments) via last-valid-sample hold while preserving raw `Raw Led Mask 0..5` |
+| **`Reject IR Strobe Glitches`** | `true` | Rejects isolated 1–3 ms IR camera strobe saturation frames (`> 150` LEDs or `≥ 6` segments) via last-valid-sample hold while preserving raw `Raw Led Mask 0-31 .. 160-191` |
 | **`Sync Mode`** | `USB Software` | `USB Software`, `Jack Green NO`, or `Jack Blue NC` (`62.5 µs` hardware trigger) |
 | **`Channel Profile`** | `Full (Raw + Run + Diag)` | `Full (Raw + Run + Diag)` (34 ch), `Running Essentials` (24 ch), or `Raw Only` (21 ch) |
 | **`Masked Led Ranges`** | `""` | Dead/obstructed LED indices or ranges (e.g. `66-68, 142`) or **Auto-Mask Blocked LEDs** |
