@@ -47,6 +47,7 @@ struct RunningConfig {
     int32_t gaitr_in_leds = 0;       // Manual p. 156: > N consecutive LEDs to enter contact
     int32_t gaitr_out_leds = 0;      // Manual p. 156: <= N consecutive LEDs to leave contact
     int32_t foot_flat_tol_leds = 1;  // OptoJump.Piede::_minLenFootFlat tolerance in LEDs
+    bool reject_ir_strobe_glitches = true; // Reject isolated 1-3 ms IR strobe saturation frames (>150 LEDs or >=6 segments)
 
     SyncMode sync_mode = SyncMode::UsbSoftware;
 
@@ -153,6 +154,9 @@ public:
     /// Completed step-by-step records accumulated since last reset().
     const std::vector<StepRecord>& completedSteps() const { return completed_steps_; }
 
+    /// Number of 1-ms frames rejected by the IR strobe saturation glitch filter since last reset().
+    uint64_t strobeGlitchFramesRejected() const { return strobe_glitch_frames_rejected_; }
+
     const RunningConfig& config() const { return cfg_; }
 
 private:
@@ -222,6 +226,15 @@ private:
     float last_propulsive_phase_s_ = 0.0f;
     int32_t step_counter_ = 0;
 
+    // IR strobe glitch rejection (last-valid-sample hold for isolated 1-3 ms saturation frames)
+    int32_t last_valid_count_ = 0;
+    int32_t last_valid_segments_ = 0;
+    int32_t last_valid_max_seg_len_ = 0;
+    int32_t last_valid_min_led_ = -1;
+    int32_t last_valid_max_led_ = -1;
+    int32_t consecutive_strobe_ms_ = 0;
+    uint64_t strobe_glitch_frames_rejected_ = 0;
+
     std::vector<StepRecord> completed_steps_;
 };
 
@@ -232,6 +245,7 @@ struct StepExportMetadata {
     RunningConfig config;
     std::string masked_leds;
     int32_t dropped_frames = 0;
+    uint64_t strobe_glitch_frames_rejected = 0;
     std::string source_label; // e.g. "QTM Live Capture" or source TSV filename
 };
 

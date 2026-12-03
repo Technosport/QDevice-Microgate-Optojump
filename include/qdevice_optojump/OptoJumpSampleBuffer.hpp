@@ -35,6 +35,7 @@ public:
 
     std::vector<uint16_t> currentlyInterruptedLeds() const;
     std::vector<StepRecord> completedStepsSnapshot() const;
+    uint64_t strobeGlitchFramesRejected() const;
     uint64_t totalDroppedFrames() const;
     bool overflowed() const;
 

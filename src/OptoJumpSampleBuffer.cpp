@@ -140,6 +140,11 @@ std::vector<StepRecord> OptoJumpSampleBuffer::completedStepsSnapshot() const {
     return engine_.completedSteps();
 }
 
+uint64_t OptoJumpSampleBuffer::strobeGlitchFramesRejected() const {
+    std::lock_guard<std::mutex> lk(mutex_);
+    return engine_.strobeGlitchFramesRejected();
+}
+
 uint64_t OptoJumpSampleBuffer::totalDroppedFrames() const {
     std::lock_guard<std::mutex> lk(mutex_);
     return total_dropped_frames_;

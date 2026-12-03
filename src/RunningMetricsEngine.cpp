@@ -78,6 +78,14 @@ void RunningMetricsEngine::reset() {
     last_propulsive_phase_s_ = 0.0f;
     step_counter_ = 0;
 
+    last_valid_count_ = 0;
+    last_valid_segments_ = 0;
+    last_valid_max_seg_len_ = 0;
+    last_valid_min_led_ = -1;
+    last_valid_max_led_ = -1;
+    consecutive_strobe_ms_ = 0;
+    strobe_glitch_frames_rejected_ = 0;
+
     completed_steps_.clear();
 }
 
@@ -213,6 +221,30 @@ OptoJumpSample RunningMetricsEngine::stepMs(uint64_t time_ms) {
 
     for (size_t w = 0; w < 6; ++w) {
         s.raw_led_mask[w] = static_cast<int32_t>(masks[w]);
+    }
+
+    // Optional IR strobe saturation glitch rejection (preserves Raw Led Mask 0..5 untouched).
+    // Physically impossible for human running: >150 LEDs (>1.56 m, or >total_leds-20 on 1-bar setups)
+    // OR >=6 disjoint segments simultaneously, bounded to <=3 consecutive ms.
+    if (cfg_.reject_ir_strobe_glitches) {
+        const int32_t led_thresh = std::min<int32_t>(150, std::max<int32_t>(60, static_cast<int32_t>(cfg_.total_leds) - 20));
+        const bool looks_like_strobe = (count > led_thresh) || (segments >= 6);
+        if (looks_like_strobe && consecutive_strobe_ms_ < 3) {
+            ++consecutive_strobe_ms_;
+            ++strobe_glitch_frames_rejected_;
+            count = last_valid_count_;
+            segments = last_valid_segments_;
+            max_seg_len = last_valid_max_seg_len_;
+            min_led = last_valid_min_led_;
+            max_led = last_valid_max_led_;
+        } else {
+            consecutive_strobe_ms_ = 0;
+            last_valid_count_ = count;
+            last_valid_segments_ = segments;
+            last_valid_max_seg_len_ = max_seg_len;
+            last_valid_min_led_ = min_led;
+            last_valid_max_led_ = max_led;
+        }
     }
 
     s.contact = (count > 0) ? 1u : 0u;
@@ -546,6 +578,8 @@ bool writeStepsTable(const std::string& file_path,
         << ", MinFootLengthCm=" << std::setprecision(1) << meta.config.min_foot_length_cm
         << ", FilterGaitRIn=" << meta.config.gaitr_in_leds
         << ", FilterGaitROut=" << meta.config.gaitr_out_leds
+        << ", StrobeGlitchFilter=" << (meta.config.reject_ir_strobe_glitches ? "ON" : "OFF")
+        << ", StrobeGlitchFramesRejected=" << meta.strobe_glitch_frames_rejected
         << ", MaskedLeds=\"" << meta.masked_leds << "\""
         << ", DroppedFrames=" << meta.dropped_frames << "\n";
 

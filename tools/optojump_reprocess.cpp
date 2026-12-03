@@ -57,6 +57,7 @@ void printUsage() {
         << "  --gaitr-in <leds>         Filter GaitR IN LEDs (default: 0)\n"
         << "  --gaitr-out <leds>        Filter GaitR OUT LEDs (default: 0)\n"
         << "  --foot-flat-tol <leds>    Foot flat tolerance LEDs (default: 1)\n"
+        << "  --no-strobe-filter        Disable IR strobe saturation glitch rejection\n"
         << "  --mask <ranges>           Masked LED ranges, e.g. \"66-68,142\"\n";
 }
 
@@ -150,6 +151,8 @@ int main(int argc, char** argv) {
             cfg.gaitr_out_leds = std::atoi(argv[++i]);
         } else if (arg == "--foot-flat-tol" && i + 1 < argc) {
             cfg.foot_flat_tol_leds = std::atoi(argv[++i]);
+        } else if (arg == "--no-strobe-filter") {
+            cfg.reject_ir_strobe_glitches = false;
         } else if (arg == "--mask" && i + 1 < argc) {
             mask_str = argv[++i];
         } else if (arg[0] != '-' && input_path.empty()) {
@@ -201,6 +204,23 @@ int main(int argc, char** argv) {
         return 3;
     }
 
+    // Check if the first line after FP_GAIN is a QTM 2.0 column header row ("SAMPLE\tTIME\t<Channel>...")
+    std::string first_data_line;
+    if (std::getline(ifs, line)) {
+        line = trimCr(line);
+        if (line.rfind("SAMPLE\t", 0) == 0 || line.rfind("TIME\t", 0) == 0) {
+            col_idx.clear();
+            auto parts = splitTab(line);
+            for (size_t c = 0; c < parts.size(); ++c) {
+                if (!parts[c].empty() && parts[c] != "SAMPLE" && parts[c] != "TIME") {
+                    col_idx[parts[c]] = static_cast<int>(c);
+                }
+            }
+        } else {
+            first_data_line = line;
+        }
+    }
+
     int mask_cols[6] = {-1, -1, -1, -1, -1, -1};
     for (int w = 0; w < 6; ++w) {
         const std::string name = "Raw Led Mask " + std::to_string(w);
@@ -230,11 +250,11 @@ int main(int argc, char** argv) {
     std::vector<RowData> rows;
     bool any_bar2_bits = false;
 
-    while (std::getline(ifs, line)) {
-        line = trimCr(line);
-        if (line.empty()) continue;
-        auto parts = splitTab(line);
-        if (parts.empty()) continue;
+    auto processLine = [&](const std::string& raw_line) {
+        const std::string trimmed = trimCr(raw_line);
+        if (trimmed.empty()) return;
+        auto parts = splitTab(trimmed);
+        if (parts.empty()) return;
 
         RowData r;
         for (int w = 0; w < 6; ++w) {
@@ -261,6 +281,13 @@ int main(int argc, char** argv) {
             r.sync_us = static_cast<float>(std::atof(parts[static_cast<size_t>(col_sync_us)].c_str()));
         }
         rows.push_back(r);
+    };
+
+    if (!first_data_line.empty()) {
+        processLine(first_data_line);
+    }
+    while (std::getline(ifs, line)) {
+        processLine(line);
     }
 
     const int bars = (forced_bars > 0) ? forced_bars : (any_bar2_bits ? 2 : 1);
@@ -283,6 +310,7 @@ int main(int argc, char** argv) {
     meta.bars_count = bars;
     meta.config = cfg;
     meta.masked_leds = mask_str;
+    meta.strobe_glitch_frames_rejected = engine.strobeGlitchFramesRejected();
     meta.source_label = std::filesystem::path(input_path).filename().string();
 
     const std::string ext = std::filesystem::path(output_path).extension().string();
@@ -298,6 +326,8 @@ int main(int argc, char** argv) {
               << std::fixed << std::setprecision(3) << (static_cast<double>(rows.size()) * 0.001) << " s)\n";
     std::cout << "  Output file : " << output_path << "\n";
     std::cout << "  Bars / LEDs : " << bars << " bar(s) / " << cfg.total_leds << " LEDs\n";
+    std::cout << "  Strobe filt : " << (cfg.reject_ir_strobe_glitches ? "ON" : "OFF")
+              << " (" << engine.strobeGlitchFramesRejected() << " frames rejected)\n";
     std::cout << "  Steps found : " << steps.size() << "\n\n";
 
     std::vector<double> tc, tf, ts, pace, sl, strl, spd, cp, ff, pp;

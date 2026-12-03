@@ -1,5 +1,5 @@
 #define MyAppName "QDevice Microgate OptoJump Next for QTM"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Technosport"
 #define MyAppURL "https://github.com/Technosport/QDevice-Microgate-Optojump"
 

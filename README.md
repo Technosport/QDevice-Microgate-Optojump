@@ -14,7 +14,7 @@ Spatio-temporal metrics and filtering match the Microgate OptoJump Next specific
 ## 🚀 Getting Started
 
 1. Close **Qualisys Track Manager (QTM)**.
-2. Download and run **`QDevice-Microgate-Optojump-Setup-v1.0.0.exe`** from **[Releases](../../releases)**.
+2. Download and run **`QDevice-Microgate-Optojump-Setup-v1.0.1.exe`** from **[Releases](../../releases)**.
 3. Connect the **OptoJump Next** USB bar(s) to the PC (no Microgate software needs to be open).
 4. Open **QTM → Project Options → Input Devices → Add Device...** and enable **Microgate OptoJump Next**.
 5. Go to **Generics → Microgate OptoJump Next**, click **Locate Devices**, configure your mode/speed (`Treadmill` or `Overground`), and click **OK**.
@@ -73,6 +73,7 @@ Three channel profiles are available: `Full (Raw + Run + Diag)` (34 ch), `Runnin
 | **`Filter GaitR In Leds`** | `0` | Require `> N` consecutive interrupted LEDs to enter contact |
 | **`Filter GaitR Out Leds`** | `0` | End contact when `<= N` consecutive interrupted LEDs remain |
 | **`Foot Flat Tol Leds`** | `1` | LED length tolerance for `Contact Phase` / `Foot Flat` / `Propulsive Phase` |
+| **`Reject IR Strobe Glitches`** | `true` | Rejects isolated 1–3 ms IR camera strobe saturation frames (`> 150` LEDs or `≥ 6` segments) via last-valid-sample hold while preserving raw `Raw Led Mask 0..5` |
 | **`Sync Mode`** | `USB Software` | `USB Software`, `Jack Green NO`, or `Jack Blue NC` (`62.5 µs` hardware trigger) |
 | **`Channel Profile`** | `Full (Raw + Run + Diag)` | `Full (Raw + Run + Diag)` (34 ch), `Running Essentials` (24 ch), or `Raw Only` (21 ch) |
 | **`Masked Led Ranges`** | `""` | Dead/obstructed LED indices or ranges (e.g. `66-68, 142`) or **Auto-Mask Blocked LEDs** |

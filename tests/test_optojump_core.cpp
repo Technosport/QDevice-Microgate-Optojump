@@ -288,6 +288,64 @@ void testSampleBufferEventDrivenTo1000Hz() {
     CHECK(buf.completedStepsSnapshot().size() == 1);
 }
 
+void testIrStrobeGlitchRejection() {
+    RunningConfig cfg;
+    cfg.total_leds = 192;
+    cfg.reject_ir_strobe_glitches = true;
+    LedFilter filter;
+
+    RunningMetricsEngine engine;
+    engine.configure(cfg, filter);
+
+    std::array<uint32_t, 6> empty_mask = {0, 0, 0, 0, 0, 0};
+    std::array<uint32_t, 6> full_mask = {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+
+    // Normal flight at t=0
+    engine.applyRawLedMask(empty_mask, 0, 0, 0, 0.0f);
+    auto s0 = engine.stepMs(0);
+    CHECK(s0.contact == 0);
+    CHECK(engine.strobeGlitchFramesRejected() == 0);
+
+    // 1-ms 192-LED IR strobe flash during flight at t=1: rejected, but Raw Led Mask preserved
+    engine.applyRawLedMask(full_mask, 0, 0, 0, 0.0f);
+    auto s1 = engine.stepMs(1);
+    CHECK(s1.contact == 0);
+    CHECK(s1.interrupted_led_count == 0);
+    CHECK(s1.raw_led_mask[0] == static_cast<int32_t>(0xFFFFFFFFu));
+    CHECK(engine.strobeGlitchFramesRejected() == 1);
+
+    // Real foot stance at LEDs 40..64 (25 LEDs, 1 segment) at t=2
+    std::array<uint32_t, 6> foot_mask = {0, 0, 0, 0, 0, 0};
+    for (int i = 40; i <= 64; ++i) {
+        foot_mask[i / 32] |= (1u << (i % 32));
+    }
+    engine.applyRawLedMask(foot_mask, 0, 0, 0, 0.0f);
+    auto s2 = engine.stepMs(2);
+    CHECK(s2.contact == 1);
+    CHECK(s2.interrupted_led_count == 25);
+
+    // 1-ms 6-segment scattered strobe flash during stance at t=3: holds foot_mask state!
+    std::array<uint32_t, 6> scattered_mask = {0, 0, 0, 0, 0, 0};
+    for (int seg = 0; seg < 6; ++seg) {
+        const int led = seg * 30;
+        scattered_mask[led / 32] |= (1u << (led % 32));
+    }
+    engine.applyRawLedMask(scattered_mask, 0, 0, 0, 0.0f);
+    auto s3 = engine.stepMs(3);
+    CHECK(s3.contact == 1);
+    CHECK(s3.interrupted_led_count == 25);
+    CHECK(std::fabs(s3.foot_rear_mm - s2.foot_rear_mm) < 0.01f);
+    CHECK(std::fabs(s3.foot_front_mm - s2.foot_front_mm) < 0.01f);
+    CHECK(engine.strobeGlitchFramesRejected() == 2);
+
+    // Bounded to <=3 consecutive ms: 4th consecutive full-bar frame passes through
+    engine.applyRawLedMask(full_mask, 0, 0, 0, 0.0f);
+    (void)engine.stepMs(4); // consecutive=2
+    (void)engine.stepMs(5); // consecutive=3
+    auto s6 = engine.stepMs(6); // 4th consecutive -> passes through
+    CHECK(s6.interrupted_led_count == 192);
+}
+
 } // namespace
 
 int main() {
@@ -297,6 +355,7 @@ int main() {
     testRunningEngineTreadmillOfficialMetricsAndSubPhases();
     testOvergroundStepLengthAndGaitRFilter();
     testSampleBufferEventDrivenTo1000Hz();
+    testIrStrobeGlitchRejection();
     std::cout << "All OptoJump core unit tests PASSED!\n";
     return 0;
 }

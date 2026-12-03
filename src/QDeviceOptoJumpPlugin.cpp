@@ -33,7 +33,7 @@ using namespace qdevice_optojump;
 constexpr const char* INTEGRATION_NAME    = "Microgate OptoJump Next";
 constexpr const char* INTEGRATION_DESC    = "USB FTDI 1000 Hz integration for Microgate OptoJump Next (raw RLE LEDs + official Run Data columns + 62.5 us trigger sync + automatic step-by-step CSV export)";
 constexpr const char* INTEGRATION_URL     = "https://microgate.it/en/products/optojump-next/";
-constexpr const char* INTEGRATION_VERSION = "1.0.0";
+constexpr const char* INTEGRATION_VERSION = "1.0.1";
 constexpr float kSampleRateHz             = 1000.0f;
 
 struct ChannelProfileFlags {
@@ -76,6 +76,7 @@ struct PluginState {
     int32_t gaitr_in_leds = 0;
     int32_t gaitr_out_leds = 0;
     int32_t foot_flat_tol_leds = 1;
+    bool reject_ir_strobe_glitches = true;
     std::string sync_mode = "USB Software";
     std::string channel_profile = "Full (Raw + Run + Diag)";
     std::string masked_led_ranges;
@@ -148,6 +149,7 @@ RunningConfig buildRunningConfig(const PluginState& st, const DiscoveredOptoJump
     cfg.gaitr_in_leds = st.gaitr_in_leds;
     cfg.gaitr_out_leds = st.gaitr_out_leds;
     cfg.foot_flat_tol_leds = st.foot_flat_tol_leds;
+    cfg.reject_ir_strobe_glitches = st.reject_ir_strobe_glitches;
 
     if (st.sync_mode == "Jack Green NO") cfg.sync_mode = SyncMode::JackGreenNO;
     else if (st.sync_mode == "Jack Blue NC") cfg.sync_mode = SyncMode::JackBlueNC;
@@ -170,6 +172,7 @@ void parseGlobalProperties(const qd_properties& props, PluginState& st) {
     QDevice::Utilities::try_assign_property_value("Filter GaitR In Leds", props, st.gaitr_in_leds);
     QDevice::Utilities::try_assign_property_value("Filter GaitR Out Leds", props, st.gaitr_out_leds);
     QDevice::Utilities::try_assign_property_value("Foot Flat Tol Leds", props, st.foot_flat_tol_leds);
+    QDevice::Utilities::try_assign_property_value("Reject IR Strobe Glitches", props, st.reject_ir_strobe_glitches);
     QDevice::Utilities::try_assign_property_value("Sync Mode", props, st.sync_mode);
     QDevice::Utilities::try_assign_property_value("Channel Profile", props, st.channel_profile);
     QDevice::Utilities::try_assign_property_value("Masked Led Ranges", props, st.masked_led_ranges);
@@ -375,6 +378,7 @@ void tryAutoExportStepTsv(const PluginState& st, const ManagedOptoJump& dev) {
         meta.config = buildRunningConfig(st, dev.info);
         meta.masked_leds = st.masked_led_ranges;
         meta.dropped_frames = static_cast<int32_t>(dev.buffer->totalDroppedFrames());
+        meta.strobe_glitch_frames_rejected = dev.buffer->strobeGlitchFramesRejected();
         meta.source_label = "QTM Live Capture";
         writeStepsTsv(full_path.string(), steps, meta, nullptr);
     } catch (...) {
@@ -462,7 +466,7 @@ QD_API struct qd_call_status QD_STDCALL qd_get_configuration(struct qd_configura
     auto& st = getState();
     std::lock_guard<std::mutex> lk(st.mutex);
 
-    configuration->properties = create_properties(16);
+    configuration->properties = create_properties(17);
     size_t p = 0;
     configuration->properties.data[p++] = QDevice::Utilities::create_property(
         "Mode", false, qd_property_type_string_utf8, st.mode, "Treadmill", "Treadmill, Overground");
@@ -487,6 +491,9 @@ QD_API struct qd_call_status QD_STDCALL qd_get_configuration(struct qd_configura
         "Filter GaitR Out Leds", false, qd_property_type_int32, std::to_string(st.gaitr_out_leds), "0", ">= 0, <= 10");
     configuration->properties.data[p++] = QDevice::Utilities::create_property(
         "Foot Flat Tol Leds", false, qd_property_type_int32, std::to_string(st.foot_flat_tol_leds), "1", ">= 0, <= 10");
+    configuration->properties.data[p++] = QDevice::Utilities::create_property(
+        "Reject IR Strobe Glitches", false, qd_property_type_boolean,
+        st.reject_ir_strobe_glitches ? "true" : "false", "true", "");
     configuration->properties.data[p++] = QDevice::Utilities::create_property(
         "Sync Mode", false, qd_property_type_string_utf8, st.sync_mode, "USB Software", "USB Software, Jack Green NO, Jack Blue NC");
     configuration->properties.data[p++] = QDevice::Utilities::create_property(
