@@ -96,12 +96,6 @@ Uses the exact same step-detection engine as the live QTM plugin.
 
 ---
 
-## ⚡ Hardware Trigger Sync (Qualisys BNC → OptoJump Jack)
-
-The RX drum **Green (NO)** and **Blue (NC)** jacks expect a **dry contact** to Black (GND). Do **not** feed raw 5 V TTL directly into the jack: isolate the Qualisys BNC sync output with an optocoupler (e.g. PC817 + 330 Ω on BNC side) or an NPN open-collector transistor (2N2222 / BC547, 4.7 kΩ on base, collector to Green, emitter to Black/BNC GND). Set `Sync Mode = Jack Green NO` for **62.5 µs** sub-ms trigger alignment.
-
----
-
 ## 🔨 Building from Source
 
 Requires **Visual Studio 2022 (MSVC x64)**, **CMake >= 3.20**, and the **Qualisys QDevice SDK** (`QDEVICE_SDK_DIR`):
